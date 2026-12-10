@@ -14,7 +14,8 @@
       "infoPlist": {
         "NSPhotoLibraryUsageDescription": "React App uses your photos so you can add track and everyday pictures to the profile coaches see.",
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.navasmarcor.reactapp",
@@ -34,6 +35,8 @@
     "plugins": [
       "expo-router",
       "expo-font",
+      "expo-apple-authentication",
+      "expo-web-browser",
       [
         "expo-image-picker",
         {
