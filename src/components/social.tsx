@@ -1,7 +1,11 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { Platform } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { useT } from '@/lib/i18n';
+import { signInWith, type SocialProvider } from '@/lib/social-auth';
+import { useStore } from '@/lib/store';
 import { useTheme } from '@/lib/theme';
 import { Notice } from './auth-shell';
 import { Button } from './ui';
@@ -30,17 +34,48 @@ function GoogleMark() {
 
 /**
  * Apple's rules require Sign in with Apple whenever another social sign-in is offered,
- * so both buttons ship together. They connect once online accounts exist.
+ * so both buttons ship together. On iPhone, Apple uses its own sign-in sheet; everywhere
+ * else both open the provider's page and come back signed in through Supabase.
  */
 export function SocialButtons() {
   const { t } = useT();
   const { c } = useTheme();
-  const [note, setNote] = useState(false);
+  const { set } = useStore();
+  const [busy, setBusy] = useState<SocialProvider | null>(null);
+  const [error, setError] = useState<string>();
+
+  async function go(provider: SocialProvider) {
+    setError(undefined);
+    setBusy(provider);
+    const result = await signInWith(provider).catch((e: Error) => ({ ok: false as const, message: e.message }));
+    setBusy(null);
+    if (!result.ok) {
+      if (!('canceled' in result && result.canceled)) setError(('message' in result && result.message) || t('social_failed'));
+      return;
+    }
+    // On the web the page leaves for Google or Apple here and comes back signed in.
+    if (Platform.OS === 'web') return;
+    set({ signedIn: true, demo: false });
+    router.replace('/home');
+  }
+
   return (
     <>
-      <Button kind="black" title={t('continue_apple')} icon={<AppleMark color={c.onBlack} />} onPress={() => setNote(true)} />
-      <Button kind="outline" title={t('continue_google')} icon={<GoogleMark />} onPress={() => setNote(true)} />
-      {note && <Notice text={t('social_soon')} />}
+      <Button
+        kind="black"
+        title={busy === 'apple' ? t('loading') : t('continue_apple')}
+        icon={<AppleMark color={c.onBlack} />}
+        disabled={!!busy}
+        onPress={() => go('apple')}
+      />
+      <Button
+        kind="outline"
+        title={busy === 'google' ? t('loading') : t('continue_google')}
+        icon={<GoogleMark />}
+        disabled={!!busy}
+        onPress={() => go('google')}
+      />
+      {error && <Notice text={error} />}
     </>
   );
 }

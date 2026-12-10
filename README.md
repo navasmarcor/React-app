@@ -4,7 +4,7 @@ React App helps student-athletes get recruited by boarding schools and colleges.
 
 ## What is in this version
 
-- **Sign up and log in** with email. The Apple and Google buttons are in place and connect once online accounts are added.
+- **Sign up and log in** with email, Apple or Google. Apple and Google need the one-time setup in [docs/social-sign-in.md](docs/social-sign-in.md).
 - **Home**: profile strength, next steps, school matches by Likely, Target and Reach, and emails sent.
 - **Profile**: personal info, personal bests, race videos, grades with conversion to the U.S. 4.0 scale, track and everyday photos, and what the athlete is looking for.
 - **Schools**: a fit score for each school (marks 45%, grades 30%, eligibility 15%, preferences 10%) and a form to add your own schools.
