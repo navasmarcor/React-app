@@ -1,5 +1,5 @@
 import { Redirect, router, Slot, usePathname } from 'expo-router';
-import { Pressable, Text as RNText, View } from 'react-native';
+import { Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon, type IconName } from '@/components/icons';
@@ -9,6 +9,7 @@ import { useLayout } from '@/components/use-layout';
 import { useT, type StringKey } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { Fonts, useTheme } from '@/lib/theme';
+import { Tap } from '@/components/tap';
 
 const TABS: { href: '/home' | '/profile' | '/schools' | '/advice' | '/email'; icon: IconName; label: StringKey }[] = [
   { href: '/home', icon: 'home', label: 'nav_home' },
@@ -41,7 +42,7 @@ export default function TabsLayout() {
           {TABS.map((tab) => {
             const on = path.startsWith(tab.href);
             return (
-              <Pressable
+              <Tap
                 key={tab.href}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
@@ -57,7 +58,7 @@ export default function TabsLayout() {
                 })}>
                 <Icon name={tab.icon} size={18} color={on ? c.accent : c.muted} />
                 <RNText style={{ fontFamily: Fonts.semibold, fontSize: 14, color: on ? c.accent : c.muted }}>{t(tab.label)}</RNText>
-              </Pressable>
+              </Tap>
             );
           })}
           <View style={{ marginTop: 'auto', flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderTopWidth: 1, borderTopColor: c.line }}>
@@ -89,7 +90,7 @@ export default function TabsLayout() {
           {TABS.map((tab) => {
             const on = path.startsWith(tab.href);
             return (
-              <Pressable
+              <Tap
                 key={tab.href}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
@@ -98,7 +99,7 @@ export default function TabsLayout() {
                 style={{ flex: 1, alignItems: 'center', gap: 2 }}>
                 <Icon name={tab.icon} size={21} color={on ? c.accent : c.muted} />
                 <RNText style={{ fontFamily: Fonts.semibold, fontSize: 10.5, color: on ? c.accent : c.muted }}>{t(tab.label)}</RNText>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>

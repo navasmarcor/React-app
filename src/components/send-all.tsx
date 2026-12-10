@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Icon } from '@/components/icons';
 import { Badge, Button, Card, Field, Row, Text } from '@/components/ui';
@@ -9,6 +9,7 @@ import type { School } from '@/lib/schools';
 import { isEmail, sendCoachEmails } from '@/lib/send';
 import { useStore } from '@/lib/store';
 import { Radius, useTheme } from '@/lib/theme';
+import { Tap } from './tap';
 
 type Step = 'pick' | 'confirm' | 'sending';
 
@@ -97,7 +98,7 @@ export function SendAll({ schools, url }: { schools: School[]; url: string }) {
         return (
           <View key={s.id} style={{ gap: 8, borderTopWidth: 1, borderTopColor: c.line, paddingTop: 10 }}>
             <Row style={{ alignItems: 'center', justifyContent: 'space-between' }}>
-              <Pressable
+              <Tap
                 disabled={done || step !== 'pick'}
                 onPress={() => toggle(s.id)}
                 accessibilityRole="checkbox"
@@ -118,7 +119,7 @@ export function SendAll({ schools, url }: { schools: School[]; url: string }) {
                   {on && <Icon name="check" size={13} color={c.onAccent} />}
                 </View>
                 <Text kind="bold" style={{ flexShrink: 1 }}>{s.name}</Text>
-              </Pressable>
+              </Tap>
               {done && <Badge tone="good">{t('already_sent')}</Badge>}
             </Row>
             {!done && (

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LANGS, useT } from '@/lib/i18n';
@@ -8,6 +8,7 @@ import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
 import { Logo } from './logo';
 import { Text } from './ui';
 import { useLayout } from './use-layout';
+import { Tap } from './tap';
 
 export function LangPicker({ onDark }: { onDark?: boolean }) {
   const { state, set } = useStore();
@@ -17,7 +18,7 @@ export function LangPicker({ onDark }: { onDark?: boolean }) {
       {LANGS.map((l) => {
         const on = state.lang === l;
         return (
-          <Pressable
+          <Tap
             key={l}
             accessibilityRole="radio"
             accessibilityState={{ selected: on }}
@@ -33,7 +34,7 @@ export function LangPicker({ onDark }: { onDark?: boolean }) {
             <RNText style={{ fontFamily: Fonts.semibold, fontSize: 12, color: on ? c.onAccent : onDark ? c.onNavy : c.ink }}>
               {l.toUpperCase()}
             </RNText>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>

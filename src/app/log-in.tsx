@@ -1,6 +1,6 @@
 import { Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthShell, Notice, OrDivider } from '@/components/auth-shell';
 import { SocialButtons } from '@/components/social';
@@ -10,6 +10,7 @@ import { useT } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { Fonts, useTheme } from '@/lib/theme';
+import { Tap } from '@/components/tap';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -74,9 +75,9 @@ export default function LogIn() {
         error={error}
         onSubmitEditing={logIn}
       />
-      <Pressable onPress={forgot} style={{ alignSelf: 'flex-end' }} accessibilityRole="button">
+      <Tap onPress={forgot} style={{ alignSelf: 'flex-end' }} accessibilityRole="button">
         <Text kind="small" color={c.accent} style={{ fontFamily: Fonts.semibold }}>{t('forgot')}</Text>
-      </Pressable>
+      </Tap>
       {notice && <Notice text={notice} />}
       <Button title={busy ? t('loading') : t('log_in')} disabled={busy} onPress={logIn} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 4, flexWrap: 'wrap' }}>

@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { LangPicker } from '@/components/auth-shell';
 import { EventPicker } from '@/components/event-picker';
@@ -14,6 +14,7 @@ import { EVENTS, gpa4 } from '@/lib/schools';
 import { deletePhoto, uploadPhoto } from '@/lib/photos';
 import { useStore, type Profile } from '@/lib/store';
 import { Radius, useTheme } from '@/lib/theme';
+import { Tap } from '@/components/tap';
 
 const MAX_PHOTOS = 6;
 
@@ -81,12 +82,12 @@ function Photos({ kind }: { kind: 'track' | 'life' }) {
           {list.map((uri, i) => (
             <View key={uri + i} style={{ width: 96, height: 96, borderRadius: Radius.sm, overflow: 'hidden', backgroundColor: c.chip }}>
               <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
-              <Pressable
+              <Tap
                 onPress={() => remove(i)}
                 accessibilityLabel={t('remove')}
                 style={{ position: 'absolute', top: 4, right: 4, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name="close" size={14} color="#ffffff" />
-              </Pressable>
+              </Tap>
             </View>
           ))}
         </Row>
