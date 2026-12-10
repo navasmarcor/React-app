@@ -20,3 +20,9 @@ export const SEND_FUNCTION = 'clever-endpoint';
  * transcript links, as shown in its URL under Supabase > Edge Functions. Its source is verify-academics.
  */
 export const VERIFY_FUNCTION = 'verify-academics';
+
+/**
+ * The address (slug) of the Supabase Edge Function behind the in-app helper chat, as shown in its URL
+ * under Supabase > Edge Functions. Its source is app-helper.
+ */
+export const HELPER_FUNCTION = 'app-helper';
