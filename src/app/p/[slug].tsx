@@ -13,6 +13,7 @@ import { formatMark, gpa4, parseMark } from '@/lib/schools';
 import { linkSlug } from '@/lib/email';
 import { emptyProfile, useStore, type Profile } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
+import { publicProofLinks, trustOf, type ProofFlags, type ProofKind, type PublicVerification } from '@/lib/verify';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
 
 /**
@@ -26,23 +27,26 @@ export default function CoachProfile() {
   const { c } = useTheme();
   const own = state.signedIn && !!state.profile.name && linkSlug(state) === slug;
   const [remote, setRemote] = useState<Profile | null | 'loading'>(own ? null : 'loading');
+  const [trust, setTrust] = useState<Trust>({ verification: null, proofs: { transcript: false, sat: false } });
 
+  // The athlete's own preview also loads this, to show the badges coaches will see.
   useEffect(() => {
-    if (own || !slug) return;
+    if (!slug) return;
     let alive = true;
     supabase
       .rpc('get_public_profile', { p_slug: slug })
       .then(({ data, error }) => {
         if (!alive) return;
-        const d = !error && data ? ((data as { data?: Partial<Profile> }).data ?? null) : null;
-        setRemote(d ? { ...emptyProfile(), ...d } : null);
+        const r = !error && data ? (data as { data?: Partial<Profile>; verification?: PublicVerification | null; proofs?: ProofFlags }) : null;
+        if (!own) setRemote(r?.data ? { ...emptyProfile(), ...r.data } : null);
+        if (r) setTrust({ verification: r.verification ?? null, proofs: r.proofs ?? { transcript: false, sat: false } });
       });
     return () => {
       alive = false;
     };
   }, [own, slug]);
 
-  if (own) return <CoachPage p={state.profile} preview />;
+  if (own) return <CoachPage p={state.profile} slug={slug} trust={trust} preview />;
   if (remote === 'loading') {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
@@ -60,11 +64,15 @@ export default function CoachProfile() {
     );
   }
 
-  return <CoachPage p={remote} />;
+  return <CoachPage p={remote} slug={slug} trust={trust} />;
 }
 
-function CoachPage({ p, preview }: { p: Profile; preview?: boolean }) {
-  const { t, ev } = useT();
+type Trust = { verification: PublicVerification | null; proofs: ProofFlags };
+
+const isWebLink = (s?: string) => !!s && /^https?:\/\/\S+$/i.test(s.trim());
+
+function CoachPage({ p, slug, trust, preview }: { p: Profile; slug: string; trust: Trust; preview?: boolean }) {
+  const { t, ev, lang } = useT();
   const { c } = useTheme();
   const { wide } = useLayout();
   const bests = p.pbs.filter((pb) => !isNaN(parseMark(pb.ev, pb.mark)));
@@ -73,6 +81,16 @@ function CoachPage({ p, preview }: { p: Profile; preview?: boolean }) {
   const g = gpa4(p);
   const firstName = p.name.split(' ')[0];
   const emailCoach = () => Linking.openURL(`mailto:${p.email}`);
+  const v = trust.verification;
+  const ok = trustOf(p, v);
+  const [docError, setDocError] = useState(false);
+  const openProof = async (kind: ProofKind) => {
+    setDocError(false);
+    const r = await publicProofLinks(slug);
+    const url = 'data' in r ? r.data.proofs[kind] : undefined;
+    if (url) Linking.openURL(url);
+    else setDocError(true);
+  };
 
   const marks = (
     <Card>
@@ -94,6 +112,11 @@ function CoachPage({ p, preview }: { p: Profile; preview?: boolean }) {
             <Text kind="mono" style={{ fontSize: wide ? 28 : 22 }}>{formatMark(pb.ev, parseMark(pb.ev, pb.mark))}</Text>
             <Badge tone="muted">{t('self_reported')}</Badge>
             {pb.meet ? <Text kind="small" muted>{pb.meet}</Text> : null}
+            {isWebLink(pb.link) ? (
+              <Pressable accessibilityRole="link" onPress={() => Linking.openURL(pb.link!.trim())}>
+                <Text kind="small" color={c.accent} style={{ fontFamily: Fonts.semibold }}>{t('c_official')} ↗</Text>
+              </Pressable>
+            ) : null}
           </View>
         ))}
       </Row>
@@ -117,23 +140,43 @@ function CoachPage({ p, preview }: { p: Profile; preview?: boolean }) {
     </Pressable>
   ) : null;
 
-  const fact = (label: string, value: string, badge?: boolean) => (
+  const fact = (label: string, value: string, badge?: 'self' | 'verified') => (
     <View key={label} style={{ flexGrow: 1, flexBasis: 110, gap: 3 }}>
       <Text kind="label" style={{ fontSize: 10.5 }}>{label}</Text>
       <Text kind="bold" style={{ fontSize: 16 }}>{value}</Text>
-      {badge && <Badge tone="muted">{t('self_reported')}</Badge>}
+      {badge === 'verified' && <Badge tone="good">✓ {t('verified')}</Badge>}
+      {badge === 'self' && <Badge tone="muted">{t('self_reported')}</Badge>}
     </View>
   );
+  const anyVerified = ok.gpa || ok.sat;
 
   const academics = (
     <Card>
       <Text kind="label">{t('c_acad')}</Text>
       <Row gap={12}>
-        {g > 0 && fact('GPA', `${g.toFixed(2)} / 4.0`, true)}
-        {fact(t('f_english'), `${p.english}`, true)}
-        {Number(p.sat) > 0 && fact(t('c_sat'), p.sat, true)}
+        {g > 0 && fact('GPA', `${g.toFixed(2)} / 4.0`, ok.gpa ? 'verified' : 'self')}
+        {fact(t('f_english'), `${p.english}`, 'self')}
+        {Number(p.sat) > 0 && fact(t('c_sat'), p.sat, ok.sat ? 'verified' : 'self')}
         {p.grad ? fact(t('c_grad'), p.grad) : null}
       </Row>
+      {anyVerified && v ? (
+        <Text kind="small" color={c.good}>
+          {t('c_verified_by', {
+            name: v.counselor,
+            domain: `@${v.domain}`,
+            d: new Date(v.at).toLocaleDateString(lang, { day: 'numeric', month: 'short', year: 'numeric' }),
+          })}
+        </Text>
+      ) : (
+        <Text kind="small" muted>{t('c_trust_note')}</Text>
+      )}
+      {(trust.proofs.transcript || trust.proofs.sat) && (
+        <Row gap={8}>
+          {trust.proofs.transcript && <Button small kind="outline" title={t('c_view_transcript')} onPress={() => openProof('transcript')} />}
+          {trust.proofs.sat && <Button small kind="outline" title={t('c_view_sat')} onPress={() => openProof('sat')} />}
+        </Row>
+      )}
+      {docError && <Text kind="small" color={c.warn}>{t('c_doc_error')}</Text>}
     </Card>
   );
 
