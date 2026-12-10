@@ -6,8 +6,10 @@ import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { Helper } from '@/components/helper';
 import { Intro } from '@/components/intro';
 import { StoreProvider, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
@@ -58,10 +60,14 @@ function Root({ ready }: { ready: boolean }) {
     <>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {isCoachLink ? (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+        <View style={{ flex: 1 }}>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+          <Helper />
+        </View>
       ) : (
         <Intro>
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.bg } }} />
+          <Helper />
         </Intro>
       )}
     </>

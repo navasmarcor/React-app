@@ -1,6 +1,6 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
-export type IconName = 'home' | 'profile' | 'schools' | 'advice' | 'email' | 'play' | 'lock' | 'check' | 'plus' | 'close';
+export type IconName = 'home' | 'profile' | 'schools' | 'advice' | 'email' | 'play' | 'lock' | 'check' | 'plus' | 'close' | 'help' | 'send';
 
 export function Icon({ name, size = 20, color }: { name: IconName; size?: number; color: string }) {
   const p = { stroke: color, strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, fill: 'none' };
@@ -36,6 +36,14 @@ export function Icon({ name, size = 20, color }: { name: IconName; size?: number
       {name === 'check' && <Path {...p} strokeWidth={3} d="M5 12.5l4.5 4.5L19 7.5" />}
       {name === 'plus' && <Path {...p} d="M12 5v14M5 12h14" />}
       {name === 'close' && <Path {...p} d="M6 6l12 12M18 6L6 18" />}
+      {name === 'help' && (
+        <>
+          <Path {...p} d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v9a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 14.5z" />
+          <Path {...p} d="M9.8 8.2a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 1.9-2.2 3.1" />
+          <Circle cx={12} cy={14.3} r={0.6} fill={color} stroke={color} />
+        </>
+      )}
+      {name === 'send' && <Path {...p} d="M12 19V5M6 11l6-6 6 6" />}
     </Svg>
   );
 }
