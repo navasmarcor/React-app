@@ -1,6 +1,6 @@
 # Turning on the in-app helper
 
-The help button (bottom right of every screen) opens a small AI chat that answers questions about using
+The help button (bottom right of every screen) opens a small AI chat with Dash, the 8-bit helper bunny, that answers questions about using
 React App. It runs on Claude, made by Anthropic. The app code is ready; these one-time steps switch it on.
 
 ## 1. Get a Claude API key (a parent sets this up)
@@ -38,6 +38,13 @@ signed in itself.
 
 If Supabase gives the function a different address than `app-helper`, put that address in
 `HELPER_FUNCTION` in `src/lib/config.ts`.
+
+## Dash, the helper bunny
+
+Once a day, when an athlete sits on one of their tabs for 20 seconds without tapping or typing, Dash hops in above
+the help button and asks if they need a hand. "Ask me" opens the chat; "Not now", the close button, or 12 seconds
+without an answer sends him away. He never shows to coaches or on the sign-in screens, and athletes can switch
+him off on the Profile tab. The help button always stays. His pixel art is in `src/components/dash.tsx`.
 
 ## Limits
 

@@ -1,11 +1,14 @@
 import { usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Animated, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useIdle } from '@/lib/activity';
 import { askHelper, helperScreen, type HelperError, type HelperTurn } from '@/lib/helper';
 import { useT, type StringKey } from '@/lib/i18n';
+import { useStore } from '@/lib/store';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
+import { DashSprite } from './dash';
 import { Icon } from './icons';
 import { Tap } from './tap';
 import { Text } from './ui';
@@ -15,6 +18,13 @@ import { useLayout } from './use-layout';
 const TAB_SCREENS = ['/home', '/profile', '/schools', '/advice', '/email'];
 /** Height of the phone tab bar, without the bottom safe area. */
 const TAB_BAR = 58;
+
+/** How long nobody has to touch the screen before Dash offers help. */
+const IDLE_MS = 20_000;
+/** How long Dash waits for an answer before hopping away on his own. */
+const NUDGE_MS = 12_000;
+
+const today = () => new Date().toISOString().slice(0, 10);
 
 const ERRORS: Record<HelperError, StringKey> = {
   daily_limit: 'h_err_daily',
@@ -50,10 +60,27 @@ export function Helper() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<HelperError | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
+  const { state, set } = useStore();
+  const [nudge, setNudge] = useState<string | null>(null);
 
   const screen = helperScreen(path);
   // Counselors confirming grades and the sign-in hand-off page don't need it.
   const hidden = path.startsWith('/verify/') || path.startsWith('/auth-callback');
+
+  // Dash hops in at most once a day, only on the athlete's own tabs, and only after a quiet spell.
+  const onTabScreen = TAB_SCREENS.some((s) => path.startsWith(s));
+  const mayNudge = !hidden && !open && onTabScreen && state.signedIn && state.dash && state.dashAskedOn !== today();
+  useIdle(IDLE_MS, mayNudge, path, () => {
+    setNudge(path);
+    set({ dashAskedOn: today() });
+  });
+  // Dash only stays on the screen he hopped onto, and leaves on his own after a few seconds.
+  const showNudge = nudge === path && state.dash && !open;
+  useEffect(() => {
+    if (!nudge) return;
+    const away = setTimeout(() => setNudge(null), NUDGE_MS);
+    return () => clearTimeout(away);
+  }, [nudge]);
 
   useEffect(() => {
     if (open) setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 50);
@@ -80,7 +107,7 @@ export function Helper() {
     }
   };
 
-  const onTabs = !wide && TAB_SCREENS.some((s) => path.startsWith(s));
+  const onTabs = !wide && onTabScreen;
   const bottom = (onTabs ? TAB_BAR : 0) + insets.bottom + Space.lg;
 
   const panel = (
@@ -97,8 +124,8 @@ export function Helper() {
         overflow: 'hidden',
       }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Space.sm, padding: Space.lg, paddingBottom: Space.md, borderBottomWidth: 1, borderBottomColor: c.line }}>
-        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Icon name="help" size={18} color={c.accent} />
+        <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+          <DashSprite pixel={1.15} />
         </View>
         <Text kind="h2" style={{ flex: 1 }}>{t('h_title')}</Text>
         {turns.length > 0 && !busy && (
@@ -216,6 +243,17 @@ export function Helper() {
 
   return (
     <>
+      {showNudge && (
+        <DashNudge
+          right={wide ? Space.xl : Space.lg}
+          bottom={(wide ? Space.xl : bottom) + 58}
+          onYes={() => {
+            setNudge(null);
+            setOpen(true);
+          }}
+          onNo={() => setNudge(null)}
+        />
+      )}
       {!open && (
         <Tap
           accessibilityRole="button"
@@ -264,5 +302,76 @@ export function Helper() {
         </KeyboardAvoidingView>
       </Modal>
     </>
+  );
+}
+
+/**
+ * Dash hopping above the help button with one short question. The area around him lets touches
+ * through, so he never blocks a button; he leaves after a few seconds on his own.
+ */
+function DashNudge({ right, bottom, onYes, onNo }: { right: number; bottom: number; onYes: () => void; onNo: () => void }) {
+  const { c } = useTheme();
+  const { t } = useT();
+  const [hop] = useState(() => new Animated.Value(0));
+
+  // Chunky two-frame hops, like an old video game. Skipped when "Reduce motion" is on.
+  useEffect(() => {
+    let up = false;
+    let tick: ReturnType<typeof setInterval> | undefined;
+    let cancelled = false;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((reduce) => {
+        if (reduce || cancelled) return;
+        tick = setInterval(() => {
+          up = !up;
+          hop.setValue(up ? -8 : 0);
+        }, 380);
+      });
+    return () => {
+      cancelled = true;
+      if (tick) clearInterval(tick);
+    };
+  }, [hop]);
+
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', right, bottom, flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
+      <View
+        accessibilityLiveRegion="polite"
+        style={{
+          width: 220,
+          backgroundColor: c.surface,
+          borderWidth: 3,
+          borderColor: c.red,
+          padding: 12,
+          gap: 10,
+          marginBottom: 30,
+          shadowColor: '#000',
+          shadowOpacity: 0.18,
+          shadowRadius: 10,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 6,
+        }}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 6 }}>
+          <Text kind="bold" style={{ flex: 1, fontSize: 14, lineHeight: 19 }}>{t('h_dash_hi')}</Text>
+          <Tap accessibilityRole="button" accessibilityLabel={t('h_close')} onPress={onNo} hitSlop={10} style={{ padding: 2 }}>
+            <Icon name="close" size={16} color={c.muted} />
+          </Tap>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Tap accessibilityRole="button" onPress={onYes} style={{ flex: 1, backgroundColor: c.accent, paddingVertical: 8, alignItems: 'center' }}>
+            <Text kind="bold" color={c.onAccent} style={{ fontSize: 13 }}>{t('h_dash_yes')}</Text>
+          </Tap>
+          <Tap accessibilityRole="button" onPress={onNo} style={{ flex: 1, borderWidth: 1, borderColor: c.line, paddingVertical: 8, alignItems: 'center' }}>
+            <Text kind="bold" style={{ fontSize: 13 }}>{t('h_dash_no')}</Text>
+          </Tap>
+        </View>
+      </View>
+      <Tap accessibilityRole="button" accessibilityLabel={t('h_dash_yes')} onPress={onYes}>
+        <Animated.View style={{ transform: [{ translateY: hop }] }}>
+          <DashSprite pixel={3} />
+        </Animated.View>
+      </Tap>
+    </View>
   );
 }
