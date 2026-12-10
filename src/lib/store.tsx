@@ -176,9 +176,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return;
     }
     const user = session.user;
-    if (remoteLoaded.current === user.id) return;
-    const meta = (user.user_metadata ?? {}) as { name?: string; role?: Account['role'] };
-    const account: Account = { name: meta.name ?? '', email: user.email ?? '', role: meta.role ?? 'athlete' };
+    // Email sign-ups save name and role; Google and Apple fill in name or full_name.
+    const meta = (user.user_metadata ?? {}) as { name?: string; full_name?: string; role?: Account['role'] };
+    const account: Account = { name: meta.name ?? meta.full_name ?? '', email: user.email ?? '', role: meta.role ?? 'athlete' };
+    if (remoteLoaded.current === user.id) {
+      // Sign in with Apple shares the name just after signing in: fill it in where it is still blank.
+      if (account.name) {
+        setState((s) =>
+          s.userId !== user.id || s.account?.name
+            ? s
+            : {
+                ...s,
+                account: { ...(s.account ?? account), name: account.name },
+                profile: s.profile.name || account.role !== 'athlete' ? s.profile : { ...s.profile, name: account.name },
+              },
+        );
+      }
+      return;
+    }
     try {
       const { pub, priv } = await loadRemote(user.id);
       remoteLoaded.current = user.id;
