@@ -41,10 +41,14 @@ If Supabase gives the function a different address than `app-helper`, put that a
 
 ## Dash, the helper bunny
 
-Once a day, when an athlete sits on one of their tabs for 20 seconds without tapping or typing, Dash hops in above
-the help button and asks if they need a hand. "Ask me" opens the chat; "Not now", the close button, or 12 seconds
-without an answer sends him away. He never shows to coaches or on the sign-in screens, and athletes can switch
-him off on the Profile tab. The help button always stays. His pixel art is in `src/components/dash.tsx`.
+On the athlete's own tabs, Dash runs and hops back and forth along the bottom of the screen, stopping short of
+the help button. While he roams, taps go straight through him, so he never blocks a button. When nobody has
+tapped or typed for 20 seconds, he stops and asks if they need a hand: "Ask me" opens the chat, and "Not now",
+the close button or 12 seconds without an answer sends him back to hopping. He then waits 4 minutes before
+asking again (10 after "Not now"). He hides while the keyboard is up or the chat is open, never shows to
+coaches or on the sign-in screens, stays put when "Reduce motion" is on, and athletes can switch him off on
+the Profile tab. The help button always stays. His pixel art is in `src/components/dash.tsx`, his moves in
+`src/components/dash-buddy.tsx`.
 
 ## Limits
 

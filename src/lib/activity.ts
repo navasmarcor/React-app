@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 
 /**
@@ -48,4 +48,19 @@ export function useIdle(ms: number, enabled: boolean, resetKey: string, onIdle: 
     }, 1000);
     return () => clearInterval(tick);
   }, [ms, enabled, resetKey]);
+}
+
+/** True while the on-screen keyboard is up on a phone. Always false on the web. */
+export function useKeyboardShown() {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const show = Keyboard.addListener('keyboardDidShow', () => setShown(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setShown(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return shown;
 }
