@@ -255,6 +255,15 @@ export default function ProfileScreen() {
             { value: 'dark', label: t('th_dark') },
           ]}
         />
+        <Choice
+          label={t('dash_setting')}
+          value={state.dash ? 'on' : 'off'}
+          onChange={(v) => set({ dash: v === 'on' })}
+          options={[
+            { value: 'on', label: t('dash_on') },
+            { value: 'off', label: t('dash_off') },
+          ]}
+        />
         <Button
           kind="outline"
           title={t('sign_out')}

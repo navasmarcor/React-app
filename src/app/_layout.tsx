@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { Helper } from '@/components/helper';
+import { markActive } from '@/lib/activity';
 import { Intro } from '@/components/intro';
 import { StoreProvider, useStore } from '@/lib/store';
 import { ThemeProvider, useTheme } from '@/lib/theme';
@@ -56,8 +57,14 @@ function Root({ ready }: { ready: boolean }) {
 
   if (!loaded) return null;
 
+  // Every touch or scroll counts as activity, so Dash leaves busy people alone.
+  const touched = () => {
+    markActive();
+    return false;
+  };
+
   return (
-    <>
+    <View style={{ flex: 1 }} onStartShouldSetResponderCapture={touched} onMoveShouldSetResponderCapture={touched}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {isCoachLink ? (
         <View style={{ flex: 1 }}>
@@ -70,6 +77,6 @@ function Root({ ready }: { ready: boolean }) {
           <Helper />
         </Intro>
       )}
-    </>
+    </View>
   );
 }
