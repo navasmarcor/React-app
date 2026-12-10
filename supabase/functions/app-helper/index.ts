@@ -129,7 +129,10 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return json({ error: 'not_configured' }, 503);
+  if (!apiKey) {
+    console.error('The ANTHROPIC_API_KEY secret is missing. Add it under Edge Functions > Secrets.');
+    return json({ error: 'not_configured' }, 503);
+  }
 
   let body: Record<string, unknown>;
   try {
@@ -178,13 +181,17 @@ Deno.serve(async (req) => {
     if (mineDay >= daily) return json({ error: 'daily_limit' }, 429);
     if (mineMinute >= PER_MINUTE) return json({ error: 'slow_down' }, 429);
     usedToday = mineDay;
-  } catch {
+  } catch (err) {
+    console.error('helper_log could not be read. Has supabase/migrations/0004_app_helper.sql been run?', err);
     return json({ error: 'server' }, 500);
   }
 
   // Reserve this question before calling Claude, so parallel requests can't slip past the limit.
   const { data: logRow, error: logError } = await admin.from('helper_log').insert({ who }).select('id').single();
-  if (logError) return json({ error: 'server' }, 500);
+  if (logError) {
+    console.error('helper_log could not be written. Has supabase/migrations/0004_app_helper.sql been run?', logError);
+    return json({ error: 'server' }, 500);
+  }
 
   const context = `The app is set to ${LANG_NAMES[lang]}.${screen ? ` The person opened the helper from the ${screen} screen.` : ''}`;
   const client = new Anthropic({ apiKey });

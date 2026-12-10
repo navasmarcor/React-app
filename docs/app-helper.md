@@ -39,6 +39,19 @@ signed in itself.
 If Supabase gives the function a different address than `app-helper`, put that address in
 `HELPER_FUNCTION` in `src/lib/config.ts`.
 
+## If the helper doesn't answer
+
+Open Supabase > Edge Functions > `app-helper` > **Logs** (or **Invocations**) and ask the helper a question.
+
+| What you see | What to fix |
+| --- | --- |
+| No `app-helper` function in the list | Do step 4. |
+| The call shows status 401 | Turn **Verify JWT OFF** in the function's Details (step 4). |
+| The helper says it isn't switched on yet, or the log says the key is missing | Add `ANTHROPIC_API_KEY` (step 3), then deploy the function again. |
+| The log mentions `helper_log` | Run the SQL from step 2. |
+| The log shows a 401 or "invalid x-api-key" from Anthropic | The key was copied wrong or deleted. Make a new one and update the secret. |
+| The log mentions credit or billing | Add credit in platform.claude.com > Billing. |
+
 ## Dash, the helper bunny
 
 On the athlete's own tabs, Dash runs and hops back and forth along the bottom of the screen, stopping short of

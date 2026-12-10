@@ -311,6 +311,7 @@ const en = {
   h_err_off: "The helper isn't switched on yet.",
   h_err_no_answer: "I can't help with that one. Try asking about how to use the app.",
   h_err_net: "Something went wrong. Check your connection and try again.",
+  h_err_reach: "Can't reach the helper right now. Try again in a little while.",
 };
 
 export type StringKey = keyof typeof en;
@@ -619,6 +620,7 @@ const es: Dict = {
   h_err_off: "El asistente todavía no está activado.",
   h_err_no_answer: "No puedo ayudarte con eso. Pregúntame sobre cómo usar la app.",
   h_err_net: "Algo ha fallado. Revisa tu conexión e inténtalo de nuevo.",
+  h_err_reach: "No se puede contactar con el asistente ahora mismo. Inténtalo dentro de un rato.",
 };
 
 const fr: Dict = {
@@ -924,6 +926,7 @@ const fr: Dict = {
   h_err_off: "L'assistant n'est pas encore activé.",
   h_err_no_answer: "Je ne peux pas vous aider sur ce point. Posez-moi une question sur l'application.",
   h_err_net: "Une erreur s'est produite. Vérifiez votre connexion et réessayez.",
+  h_err_reach: "Impossible de joindre l'assistant pour le moment. Réessayez dans un moment.",
 };
 
 export const STRINGS = { en, es, fr };

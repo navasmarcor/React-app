@@ -37,6 +37,7 @@ const ERRORS: Record<HelperError, StringKey> = {
   not_configured: 'h_err_off',
   no_answer: 'h_err_no_answer',
   network: 'h_err_net',
+  unreachable: 'h_err_reach',
 };
 
 /** Starter questions, picked for where the helper was opened. */
