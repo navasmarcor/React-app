@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 
 import { LangPicker } from '@/components/auth-shell';
 import { EventPicker } from '@/components/event-picker';
+import { Proofs } from '@/components/proofs';
 import { Icon } from '@/components/icons';
 import { Button, Card, Choice, Field, FieldRow, Row, Screen, Text } from '@/components/ui';
 import { useT } from '@/lib/i18n';
@@ -145,6 +146,14 @@ export default function ProfileScreen() {
               />
               <Field label={t('f_meet')} value={pb.meet} onChangeText={(v) => setPb(i, { meet: v })} />
             </FieldRow>
+            <Field
+              label={t('pb_link')}
+              value={pb.link ?? ''}
+              onChangeText={(v) => setPb(i, { link: v })}
+              placeholder="https://"
+              autoCapitalize="none"
+              keyboardType="url"
+            />
             {p.pbs.length > 1 && (
               <Button small kind="ghost" title={t('remove')} style={{ alignSelf: 'flex-start' }} onPress={() => setProfile({ pbs: p.pbs.filter((_, j) => j !== i) })} />
             )}
@@ -192,6 +201,7 @@ export default function ProfileScreen() {
           onChange={(english) => setProfile({ english })}
           options={(['Native', 'C1', 'B2', 'B1', 'A2'] as const).map((x) => ({ value: x, label: x }))}
         />
+        <Proofs />
       </Section>
 
       <Section title={t('h_photos')} hint={t('ph_hint')}>

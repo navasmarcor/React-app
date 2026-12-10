@@ -14,3 +14,9 @@ export const SITE_URL = 'https://navasmarcor.github.io/React-app';
  * under Supabase > Edge Functions. Its display name there is send-coach-emails.
  */
 export const SEND_FUNCTION = 'clever-endpoint';
+
+/**
+ * The address (slug) of the Supabase Edge Function that handles counselor confirmations and
+ * transcript links, as shown in its URL under Supabase > Edge Functions. Its source is verify-academics.
+ */
+export const VERIFY_FUNCTION = 'verify-academics';

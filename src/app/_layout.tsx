@@ -44,8 +44,9 @@ function Root({ ready }: { ready: boolean }) {
     JetBrainsMono_500Medium,
   });
   const loaded = ready && (fontsLoaded || !!fontError);
-  // Coaches opening an athlete's profile link go straight to it, without the opening animation.
-  const isCoachLink = usePathname().startsWith('/p/');
+  // Coaches opening a profile link, and counselors opening a confirmation link, skip the opening animation.
+  const path = usePathname();
+  const isCoachLink = path.startsWith('/p/') || path.startsWith('/verify/');
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync().catch(() => {});

@@ -11,6 +11,7 @@ React App helps student-athletes get recruited by boarding schools and colleges.
 - **Advice**: changes ranked by how many schools each one would add.
 - **Email**: a ready-to-send email for each school with the profile link, opened in the athlete's own email app, plus a reply tracker.
 - **Coach page** (`/p/<name>`): what a coach sees, with marks and video first.
+- **Proof for coaches**: athletes upload their transcript and SAT score report, and ask their school counselor to confirm their GPA and SAT from a one-time link (`/verify/<code>`). Coaches see a green Verified badge only while the numbers still match what the counselor confirmed, plus the counselor's name and school email domain. Each personal best can link to the official meet results.
 
 Data is saved on the device for now. The school list and its standards are sample data.
 

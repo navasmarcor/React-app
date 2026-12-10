@@ -7,7 +7,8 @@ import type { Region, SchoolType } from './schools';
 import { supabase } from './supabase';
 import type { ThemeMode } from './theme';
 
-export type PersonalBest = { ev: string; mark: string; meet: string };
+/** `link` is an optional link to the official meet results, so coaches can check the mark. */
+export type PersonalBest = { ev: string; mark: string; meet: string; link?: string };
 
 export type Profile = {
   name: string;
