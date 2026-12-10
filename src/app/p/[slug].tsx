@@ -2,7 +2,7 @@ import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, Text as RNText, View } from 'react-native';
+import { ScrollView, Text as RNText, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/icons';
@@ -15,6 +15,7 @@ import { emptyProfile, useStore, type Profile } from '@/lib/store';
 import { supabase } from '@/lib/supabase';
 import { publicProofLinks, trustOf, type ProofFlags, type ProofKind, type PublicVerification } from '@/lib/verify';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
+import { Tap } from '@/components/tap';
 
 /**
  * The page a coach opens from the email link. It loads the athlete's public profile by its link;
@@ -113,9 +114,9 @@ function CoachPage({ p, slug, trust, preview }: { p: Profile; slug: string; trus
             <Badge tone="muted">{t('self_reported')}</Badge>
             {pb.meet ? <Text kind="small" muted>{pb.meet}</Text> : null}
             {isWebLink(pb.link) ? (
-              <Pressable accessibilityRole="link" onPress={() => Linking.openURL(pb.link!.trim())}>
+              <Tap accessibilityRole="link" onPress={() => Linking.openURL(pb.link!.trim())}>
                 <Text kind="small" color={c.accent} style={{ fontFamily: Fonts.semibold }}>{t('c_official')} ↗</Text>
-              </Pressable>
+              </Tap>
             ) : null}
           </View>
         ))}
@@ -124,7 +125,7 @@ function CoachPage({ p, slug, trust, preview }: { p: Profile; slug: string; trus
   );
 
   const video = videos.length ? (
-    <Pressable
+    <Tap
       accessibilityRole="link"
       onPress={() => Linking.openURL(videos[0])}
       style={{ borderRadius: Radius.lg, backgroundColor: '#1b2a44', minHeight: wide ? 220 : 90, padding: 18, justifyContent: wide ? 'flex-end' : 'center' }}>
@@ -137,7 +138,7 @@ function CoachPage({ p, slug, trust, preview }: { p: Profile; slug: string; trus
           {bests[0]?.meet ? <RNText style={{ color: '#b8c3d6', fontFamily: Fonts.body, fontSize: 12.5 }}>{bests[0].meet}</RNText> : null}
         </View>
       </View>
-    </Pressable>
+    </Tap>
   ) : null;
 
   const fact = (label: string, value: string, badge?: 'self' | 'verified') => (

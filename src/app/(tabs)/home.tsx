@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 
 import { Icon } from '@/components/icons';
@@ -11,6 +11,7 @@ import { matches, SCHOOLS, toSchool } from '@/lib/schools';
 import { linkSlug } from '@/lib/email';
 import { useStore } from '@/lib/store';
 import { Fonts, Radius, useTheme } from '@/lib/theme';
+import { Tap } from '@/components/tap';
 
 function Ring({ pct }: { pct: number }) {
   const { c } = useTheme();
@@ -76,9 +77,9 @@ export default function Home() {
             <Button title={t('share_link')} onPress={() => router.navigate('/email')} />
           </Row>
         ) : (
-          <Pressable onPress={() => router.push(`/p/${linkSlug(state)}`)} accessibilityLabel={t('view_profile')}>
+          <Tap onPress={() => router.push(`/p/${linkSlug(state)}`)} accessibilityLabel={t('view_profile')}>
             <Avatar name={p.name || firstName} uri={p.photos.track[0]} />
-          </Pressable>
+          </Tap>
         )}
       </Row>
 
@@ -94,7 +95,7 @@ export default function Home() {
         <Card style={{ flex: wide ? 1.2 : undefined }}>
           <Text kind="label">{t('next_steps')}</Text>
           {steps.map((s) => (
-            <Pressable
+            <Tap
               key={s.key}
               onPress={() => router.navigate(s.tab === 'email' ? '/email' : '/profile')}
               accessibilityRole="button"
@@ -119,20 +120,20 @@ export default function Home() {
                 style={{ flex: 1, fontSize: 14, textDecorationLine: s.done ? 'line-through' : 'none' }}>
                 {t(s.key as StringKey)}
               </Text>
-            </Pressable>
+            </Tap>
           ))}
         </Card>
 
         <Card style={{ flex: wide ? 1 : undefined }}>
           <Text kind="label">{t('your_matches')}</Text>
-          <Pressable onPress={() => router.navigate('/schools')} style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="button">
+          <Tap onPress={() => router.navigate('/schools')} style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="button">
             {tiers.map(([tier, bg, fg]) => (
               <View key={tier} style={{ flex: 1, backgroundColor: bg, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center' }}>
                 <Text kind="title" color={fg}>{String(count(tier))}</Text>
                 <Text kind="small" color={fg} style={{ fontFamily: Fonts.semibold }}>{t(tier as StringKey)}</Text>
               </View>
             ))}
-          </Pressable>
+          </Tap>
         </Card>
       </View>
 

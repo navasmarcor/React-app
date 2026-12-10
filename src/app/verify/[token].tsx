@@ -1,7 +1,7 @@
 import * as Linking from 'expo-linking';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Logo } from '@/components/logo';
@@ -9,6 +9,7 @@ import { Button, Card, Choice, Field, Row, Text } from '@/components/ui';
 import { LANGS, translate, type Lang, type StringKey } from '@/lib/i18n';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
 import { answerVerification, loadCounselorView, type CounselorView } from '@/lib/verify';
+import { Tap } from '@/components/tap';
 
 type Phase = 'loading' | 'form' | 'sending' | 'confirmed' | 'rejected' | 'answered' | 'expired' | 'not_found' | 'error';
 
@@ -58,7 +59,7 @@ export default function VerifyPage() {
   };
 
   const check = (on: boolean, set: (v: boolean) => void, label: string, value: string) => (
-    <Pressable
+    <Tap
       accessibilityRole="checkbox"
       accessibilityState={{ checked: on }}
       onPress={() => set(!on)}
@@ -71,7 +72,7 @@ export default function VerifyPage() {
         <Text kind="bold" style={{ fontSize: 17 }}>{value}</Text>
       </View>
       <Text kind="small" color={on ? c.good : c.muted}>{t('vp_correct')}</Text>
-    </Pressable>
+    </Tap>
   );
 
   return (

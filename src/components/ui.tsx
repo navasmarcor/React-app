@@ -1,6 +1,5 @@
 import { Children, useState, type ReactNode } from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text as RNText,
@@ -16,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Fonts, MaxContentWidth, Radius, Space, useTheme } from '@/lib/theme';
 import { useLayout } from './use-layout';
+import { Tap } from './tap';
 
 type TextKind = 'display' | 'title' | 'h2' | 'label' | 'body' | 'small' | 'mono' | 'bold';
 
@@ -116,14 +116,15 @@ export function Button({
   const bg = { primary: c.accent, outline: c.surface, black: c.black, ghost: 'transparent' }[kind];
   const fg = { primary: c.onAccent, outline: c.ink, black: c.onBlack, ghost: c.muted }[kind];
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         {
-          backgroundColor: bg,
-          borderColor: kind === 'outline' ? c.line : bg,
+          // Ghost buttons have no fill, so give them a soft tint while touched or hovered.
+          backgroundColor: kind === 'ghost' && !disabled && (pressed || hovered) ? c.chip2 : bg,
+          borderColor: kind === 'outline' ? c.line : kind === 'ghost' ? 'transparent' : bg,
           borderWidth: 1,
           borderRadius: Radius.md,
           paddingVertical: small ? 8 : 12,
@@ -132,13 +133,13 @@ export function Button({
           alignItems: 'center',
           justifyContent: 'center',
           gap: 8,
-          opacity: disabled ? 0.5 : pressed ? 0.8 : 1,
+          opacity: disabled ? 0.5 : 1,
         },
         style,
       ]}>
       {icon}
       <RNText style={{ color: fg, fontFamily: Fonts.bold, fontSize: small ? 13.5 : 15 }}>{title}</RNText>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -200,7 +201,7 @@ export function Choice<T extends string>({
         {options.map((o) => {
           const on = o.value === value;
           return (
-            <Pressable
+            <Tap
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
@@ -214,7 +215,7 @@ export function Choice<T extends string>({
                 paddingVertical: 7,
               }}>
               <RNText style={{ fontFamily: Fonts.semibold, fontSize: 13, color: on ? c.onAccent : c.ink }}>{o.label}</RNText>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>
