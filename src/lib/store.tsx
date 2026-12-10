@@ -57,10 +57,8 @@ export type AppState = {
   demo: boolean;
   lang: Lang;
   theme: ThemeMode;
-  /** Whether Dash, the helper bunny, may hop in to offer help. The help button stays either way. */
+  /** Whether Dash, the helper bunny, hops around offering help. The help button stays either way. */
   dash: boolean;
-  /** The day (YYYY-MM-DD) Dash last offered help, so it asks at most once a day. */
-  dashAskedOn: string;
   profile: Profile;
   custom: CustomSchool[];
   outreach: Record<string, Outreach>;
@@ -117,7 +115,6 @@ const initial: AppState = {
   lang: 'en',
   theme: 'system',
   dash: true,
-  dashAskedOn: '',
   profile: emptyProfile(),
   custom: [],
   outreach: {},
