@@ -88,7 +88,7 @@ On the athlete's own tabs, Dash runs and hops back and forth along the bottom of
 the help button. While he roams, taps go straight through him, so he never blocks a button. When nobody has
 tapped or typed for 20 seconds, he stops and asks if they need a hand: "Ask me" opens the chat, and "Not now",
 the close button or 12 seconds without an answer sends him back to hopping. He then waits 4 minutes before
-asking again (10 after "Not now"). He hides while the keyboard is up or the chat is open, never shows to
+asking again (10 after "Not now"). Between runs he sometimes does a little antic: eats a carrot, naps with floating Zzz, squeaks in a speech bubble, looks around, does a flip, dances, stretches or sends hearts. The first time an account signs in on a device, a glowing light floats on the screen with "Tap the light!"; tapping it bursts it and Dash pops out to say hello. In development, `__dashDo('eat')` in the browser console makes him do an antic. He hides while the keyboard is up or the chat is open, never shows to
 coaches or on the sign-in screens, stays put when "Reduce motion" is on, and athletes can switch him off on
 the Profile tab. The help button always stays. His pixel art is in `src/components/dash.tsx`, his moves in
 `src/components/dash-buddy.tsx`.

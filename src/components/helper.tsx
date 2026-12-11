@@ -10,6 +10,7 @@ import { useStore } from '@/lib/store';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
 import { DashSprite } from './dash';
 import { DASH_W, DashBuddy, type Lane } from './dash-buddy';
+import { DashIntro } from './dash-intro';
 import { Icon } from './icons';
 import { Tap } from './tap';
 import { Button, Text } from './ui';
@@ -66,7 +67,7 @@ export function Helper() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<HelperError | null>(null);
   const scroll = useRef<ScrollViewInstance>(null);
-  const { state } = useStore();
+  const { state, set } = useStore();
   const [asking, setAsking] = useState(false);
   const [resting, setResting] = useState(false);
   const keyboard = useKeyboardShown();
@@ -98,7 +99,11 @@ export function Helper() {
 
   // Dash hops around the athlete's own tabs. He hides while the chat is open or the keyboard is up.
   const onTabScreen = TAB_SCREENS.some((s) => path.startsWith(s));
-  const showDash = !hidden && !open && !keyboard && onTabScreen && state.signedIn && state.dash;
+  const canShowDash = !hidden && !open && !keyboard && onTabScreen && state.signedIn && state.dash;
+  // The first time someone signs in, Dash pops out of a glowing light to say hello.
+  const meId = state.demo ? 'demo' : state.userId ?? '';
+  const meeting = canShowDash && !!meId && !state.dashMet.includes(meId);
+  const showDash = canShowDash && !meeting;
   // Every few minutes, after a quiet spell, he stops and asks if they need a hand.
   const restFor = (ms: number) => {
     setAsking(false);
@@ -329,6 +334,7 @@ export function Helper() {
 
   return (
     <>
+      {meeting && <DashIntro onDone={() => set({ dashMet: [...state.dashMet, meId] })} />}
       {showDash && (
         <DashBuddy
           lane={lane}
