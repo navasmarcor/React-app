@@ -59,6 +59,8 @@ export type AppState = {
   theme: ThemeMode;
   /** Whether Dash, the helper bunny, hops around offering help. The help button stays either way. */
   dash: boolean;
+  /** Accounts that have already met Dash on this device, so his hello only plays once. */
+  dashMet: string[];
   profile: Profile;
   custom: CustomSchool[];
   outreach: Record<string, Outreach>;
@@ -115,6 +117,7 @@ const initial: AppState = {
   lang: 'en',
   theme: 'system',
   dash: true,
+  dashMet: [],
   profile: emptyProfile(),
   custom: [],
   outreach: {},
