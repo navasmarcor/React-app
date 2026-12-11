@@ -311,6 +311,15 @@ const en = {
   h_err_off: "The helper isn't switched on yet.",
   h_err_no_answer: "I can't help with that one. Try asking about how to use the app.",
   h_err_net: "Something went wrong. Check your connection and try again.",
+  h_err_reach: "Can't reach the helper right now. Try again in a little while.",
+  h_pack_need: "You've used your free questions. Get {n} more questions for {price}.",
+  h_pack_buy: "Get {n} questions for {price}",
+  h_pack_web: "You've used your free questions. You can get more on the React App website.",
+  h_pack_parent: "A parent or guardian should do the payment.",
+  h_pack_failed: "The payment page didn't open. Try again in a little while.",
+  h_pack_thanks: "Thanks! Your questions were added. Ask me anything.",
+  h_left_free: "{n} free questions left",
+  h_left_paid: "{n} questions left",
 };
 
 export type StringKey = keyof typeof en;
@@ -619,6 +628,15 @@ const es: Dict = {
   h_err_off: "El asistente todavía no está activado.",
   h_err_no_answer: "No puedo ayudarte con eso. Pregúntame sobre cómo usar la app.",
   h_err_net: "Algo ha fallado. Revisa tu conexión e inténtalo de nuevo.",
+  h_err_reach: "No se puede contactar con el asistente ahora mismo. Inténtalo dentro de un rato.",
+  h_pack_need: "Ya usaste tus preguntas gratis. Consigue {n} preguntas más por {price}.",
+  h_pack_buy: "Conseguir {n} preguntas por {price}",
+  h_pack_web: "Ya usaste tus preguntas gratis. Puedes conseguir más en la web de React App.",
+  h_pack_parent: "El pago debe hacerlo un padre, madre o tutor.",
+  h_pack_failed: "La página de pago no se abrió. Inténtalo dentro de un rato.",
+  h_pack_thanks: "¡Gracias! Ya tienes tus preguntas. Pregúntame lo que quieras.",
+  h_left_free: "Te quedan {n} preguntas gratis",
+  h_left_paid: "Te quedan {n} preguntas",
 };
 
 const fr: Dict = {
@@ -924,6 +942,15 @@ const fr: Dict = {
   h_err_off: "L'assistant n'est pas encore activé.",
   h_err_no_answer: "Je ne peux pas vous aider sur ce point. Posez-moi une question sur l'application.",
   h_err_net: "Une erreur s'est produite. Vérifiez votre connexion et réessayez.",
+  h_err_reach: "Impossible de joindre l'assistant pour le moment. Réessayez dans un moment.",
+  h_pack_need: "Vous avez utilisé vos questions gratuites. Obtenez {n} questions de plus pour {price}.",
+  h_pack_buy: "Obtenir {n} questions pour {price}",
+  h_pack_web: "Vous avez utilisé vos questions gratuites. Vous pouvez en obtenir d'autres sur le site de React App.",
+  h_pack_parent: "Le paiement doit être fait par un parent ou un tuteur.",
+  h_pack_failed: "La page de paiement ne s'est pas ouverte. Réessayez dans un moment.",
+  h_pack_thanks: "Merci ! Vos questions ont été ajoutées. Posez-moi vos questions.",
+  h_left_free: "Encore {n} questions gratuites",
+  h_left_paid: "Encore {n} questions",
 };
 
 export const STRINGS = { en, es, fr };

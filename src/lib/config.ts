@@ -26,3 +26,9 @@ export const VERIFY_FUNCTION = 'verify-academics';
  * under Supabase > Edge Functions. Its source is app-helper.
  */
 export const HELPER_FUNCTION = 'app-helper';
+
+/**
+ * The address (slug) of the Supabase Edge Function that starts a Stripe payment for a pack of helper
+ * questions. Its source is helper-checkout.
+ */
+export const CHECKOUT_FUNCTION = 'helper-checkout';

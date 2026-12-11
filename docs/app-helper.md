@@ -39,6 +39,49 @@ signed in itself.
 If Supabase gives the function a different address than `app-helper`, put that address in
 `HELPER_FUNCTION` in `src/lib/config.ts`.
 
+## If the helper doesn't answer
+
+Open Supabase > Edge Functions > `app-helper` > **Logs** (or **Invocations**) and ask the helper a question.
+
+| What you see | What to fix |
+| --- | --- |
+| No `app-helper` function in the list | Do step 4. |
+| The call shows status 401 | Turn **Verify JWT OFF** in the function's Details (step 4). |
+| The helper says it isn't switched on yet, or the log says the key is missing | Add `ANTHROPIC_API_KEY` (step 3), then deploy the function again. |
+| The log mentions `helper_log` | Run the SQL from step 2. |
+| The log shows a 401 or "invalid x-api-key" from Anthropic | The key was copied wrong or deleted. Make a new one and update the secret. |
+| The log mentions credit or billing | Add credit in platform.claude.com > Billing. |
+
+## 5. Turn on paid question packs (Stripe)
+
+Each account gets 6 free questions in total. After that, the help chat offers a pack of 50 questions for
+$6, paid by card through Stripe on the website. On the iPhone and Android apps it only says more questions
+are available on the website, because Apple and Google have their own rules for selling things inside apps.
+
+Stripe accounts are for adults (18+), so a parent sets this up too.
+
+1. Create an account at https://dashboard.stripe.com and fill in the business details Stripe asks for, so it
+   can pay money out to the parent's bank account. Stripe keeps about 2.9% + 30¢ of each $6 payment.
+2. Run `supabase/migrations/0005_helper_credits.sql` in Supabase > SQL Editor (after `0004`).
+3. Deploy two more functions the same way as step 4, each with **Verify JWT OFF**:
+   `helper-checkout` from `supabase/functions/helper-checkout/index.ts`, and
+   `stripe-webhook` from `supabase/functions/stripe-webhook/index.ts`.
+4. In Stripe > Developers > API keys, copy the **Secret key** (starts with `sk_`) into a Supabase secret
+   named `STRIPE_SECRET_KEY`.
+5. In Stripe > Developers > Webhooks, click **Add endpoint**. The URL is
+   `https://wvsedwlezvvwtogugmtn.supabase.co/functions/v1/stripe-webhook`. Pick the events
+   `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Save it, copy its
+   **Signing secret** (starts with `whsec_`) into a Supabase secret named `STRIPE_WEBHOOK_SECRET`.
+
+Try it first with Stripe's **Test mode** keys and the test card 4242 4242 4242 4242 (any future date, any
+CVC). Then switch both keys to the live ones.
+
+Optional secrets to change the deal without touching code: `HELPER_FREE` (free questions, default 6),
+`HELPER_PACK_QUESTIONS` (default 50) and `HELPER_PACK_CENTS` (default 600, which is $6).
+
+To see who bought what, open Supabase > Table Editor > `helper_purchases`. To refund someone, refund the
+payment in Stripe and lower their `paid_left` in `helper_credits`.
+
 ## Dash, the helper bunny
 
 On the athlete's own tabs, Dash runs and hops back and forth along the bottom of the screen, stopping short of
@@ -52,10 +95,11 @@ the Profile tab. The help button always stays. His pixel art is in `src/componen
 
 ## Limits
 
-- Signed-in athletes and parents: 30 questions a day.
-- Anyone not signed in (coaches, the log-in screen): 10 a day per internet address.
+- Signed-in athletes and parents: 6 free questions in total, then questions from packs they buy. Never more than 60 a day.
+- Anyone not signed in (coaches, the log-in screen): 3 a day per internet address.
 - Everyone: at most 5 questions a minute.
-- The whole app: `HELPER_DAILY_CAP` questions a day (default 200). After that, the helper says it is busy until the next day.
+- The whole app: `HELPER_DAILY_CAP` questions a day (default 200), counting all questions. Once it's reached, free and visitor questions get "busy" until the next day; people using a bought pack can still ask.
+- If Claude can't answer, the question is given back.
 
 ## Cost
 
@@ -63,8 +107,9 @@ Each question costs about 2 to 3 US cents with the default model, Claude Opus 5.
 "tokens" (pieces of words): $4 per million read and $20 per million written. One question reads about
 4,000 (the app guide plus the chat so far) and writes a few hundred.
 
-- 20 questions a day is about $0.50 a day, or $15 a month.
-- The daily cap of 200 means the most it can cost is about $5 to $6 a day.
+- Each account's 6 free questions cost you about 15¢ in total.
+- A $6 pack of 50 questions costs about $1.25 in Claude use and about 47¢ in Stripe fees, so about $4.25 is left.
+- The daily cap of 200 keeps free questions to at most about $5 a day.
 
 To make it about 20 times cheaper, add the secret `HELPER_MODEL` with the value `claude-haiku-5-5`.
 Answers are a little less careful but fine for simple "where is the button" questions.
