@@ -4,7 +4,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, Sc
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIdle, useKeyboardShown } from '@/lib/activity';
-import { askHelper, helperScreen, type HelperError, type HelperTurn } from '@/lib/helper';
+import { askHelper, helperScreen, packCost, packPrice, startPackCheckout, type HelperError, type HelperLeft, type HelperTurn, type Pack } from '@/lib/helper';
 import { useT, type StringKey } from '@/lib/i18n';
 import { useStore } from '@/lib/store';
 import { Fonts, Radius, Space, useTheme } from '@/lib/theme';
@@ -12,7 +12,7 @@ import { DashSprite } from './dash';
 import { DASH_W, DashBuddy, type Lane } from './dash-buddy';
 import { Icon } from './icons';
 import { Tap } from './tap';
-import { Text } from './ui';
+import { Button, Text } from './ui';
 import { useLayout } from './use-layout';
 
 /** Screens with the bottom tab bar on phones; the help button sits above it there. */
@@ -38,6 +38,7 @@ const ERRORS: Record<HelperError, StringKey> = {
   no_answer: 'h_err_no_answer',
   network: 'h_err_net',
   unreachable: 'h_err_reach',
+  need_pack: 'h_pack_web',
 };
 
 /** Starter questions, picked for where the helper was opened. */
@@ -69,6 +70,27 @@ export function Helper() {
   const [asking, setAsking] = useState(false);
   const [resting, setResting] = useState(false);
   const keyboard = useKeyboardShown();
+  const [left, setLeft] = useState<HelperLeft | null>(null);
+  const [pack, setPack] = useState<Pack | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payFailed, setPayFailed] = useState(false);
+  const [thanks, setThanks] = useState(false);
+
+  // Back from Stripe's payment page: open the chat and say thanks.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const q = new URLSearchParams(window.location.search);
+    const result = q.get('pack');
+    if (!result) return;
+    q.delete('pack');
+    const rest = q.toString();
+    window.history.replaceState(null, '', window.location.pathname + (rest ? `?${rest}` : '') + window.location.hash);
+    if (result === 'done') {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- runs once, when coming back from Stripe
+      setThanks(true);
+      setOpen(true);
+    }
+  }, []);
 
   const screen = helperScreen(path);
   // Counselors confirming grades and the sign-in hand-off page don't need it.
@@ -110,12 +132,27 @@ export function Helper() {
     setBusy(true);
     const r = await askHelper(next, lang, screen);
     setBusy(false);
-    if ('reply' in r) setTurns([...next, { role: 'assistant', text: r.reply }]);
-    else {
+    if ('reply' in r) {
+      setTurns([...next, { role: 'assistant', text: r.reply }]);
+      setLeft(r.left);
+      setThanks(false);
+    } else {
+      if (r.error === 'need_pack' && !pack) packPrice().then((p) => (p ? setPack(p) : setPayFailed(true)));
       // Give the question back so it can be sent again.
       setTurns(turns);
       setDraft(q);
       setError(r.error);
+    }
+  };
+
+  const buyPack = async () => {
+    setPaying(true);
+    setPayFailed(false);
+    const r = await startPackCheckout();
+    if ('url' in r && typeof window !== 'undefined') window.location.assign(r.url);
+    else {
+      setPaying(false);
+      setPayFailed(true);
     }
   };
 
@@ -198,11 +235,40 @@ export function Helper() {
             <Text kind="small" muted>{t('h_thinking')}</Text>
           </View>
         )}
-        {error && (
+        {thanks && !busy && (
+          <View style={{ backgroundColor: c.chip2, borderRadius: Radius.md, padding: Space.md }}>
+            <Text kind="small">{t('h_pack_thanks')}</Text>
+          </View>
+        )}
+        {error === 'need_pack' && Platform.OS === 'web' ? (
+          <View style={{ backgroundColor: c.chip2, borderRadius: Radius.md, padding: Space.md, gap: Space.sm }}>
+            {pack ? (
+              <>
+                <Text kind="small">{t('h_pack_need', { n: pack.questions, price: packCost(pack, lang) })}</Text>
+                <Button
+                  small
+                  title={t('h_pack_buy', { n: pack.questions, price: packCost(pack, lang) })}
+                  onPress={buyPack}
+                  disabled={paying}
+                />
+                <Text kind="small" muted>{t('h_pack_parent')}</Text>
+                {payFailed && <Text kind="small" color={c.warn}>{t('h_pack_failed')}</Text>}
+              </>
+            ) : payFailed ? (
+              <Text kind="small" color={c.warn}>{t('h_pack_failed')}</Text>
+            ) : (
+              <ActivityIndicator size="small" color={c.muted} />
+            )}
+          </View>
+        ) : error ? (
           <View style={{ backgroundColor: c.warnSoft, borderRadius: Radius.md, padding: Space.md }}>
             <Text kind="small" color={c.warn}>{t(ERRORS[error])}</Text>
           </View>
-        )}
+        ) : left && !busy && turns.length > 0 && (left.free || left.paid !== null) ? (
+          <Text kind="small" muted style={{ alignSelf: 'center' }}>
+            {left.free ? t('h_left_free', { n: left.free }) : t('h_left_paid', { n: left.paid ?? 0 })}
+          </Text>
+        ) : null}
       </ScrollView>
 
       <View

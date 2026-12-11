@@ -1,28 +1,34 @@
 // The in-app helper: a small chat that answers questions about how to use React App.
 //
 // POST JSON: { messages: [{ role: 'user' | 'assistant', text: string }], lang: 'en' | 'es' | 'fr', screen?: string }
-// Answers:   { reply: string, left: number }   or   { error: string }
+// Answers:   { reply: string, freeLeft: number | null, paidLeft: number | null }   or   { error: string }
+//            ("need_pack" means a signed-in person has used their free questions and has no bought ones left)
 //
 // Anyone can use it: signed-in athletes and parents, people on the sign-up or log-in screens, and
-// coaches opening a profile link. Deploy with "Verify JWT" turned OFF
+// coaches opening a profile link. Each account gets HELPER_FREE free questions in total; after that each
+// question uses one from a pack bought through the helper-checkout function. Visitors who are not signed in
+// get GUEST_DAILY questions a day. Deploy with "Verify JWT" turned OFF
 // (Supabase > Edge Functions > app-helper > Details); the function checks who is signed in itself.
 //
 // Secrets (Supabase > Edge Functions > Secrets):
 //   ANTHROPIC_API_KEY  required. From platform.claude.com > API keys.
 //   HELPER_MODEL       optional. The Claude model to use. Default claude-opus-5-5.
-//   HELPER_DAILY_CAP   optional. Most questions for the whole app in 24 hours. Default 200.
+//   HELPER_DAILY_CAP   optional. Most FREE questions for the whole app in 24 hours. Default 200.
+//   HELPER_FREE        optional. Free questions each account gets in total. Default 6.
 //
 // The API key stays here on the server. It never ships inside the app.
 import Anthropic from 'npm:@anthropic-ai/sdk@1.20.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 
-/** Most questions one signed-in person can ask in 24 hours. */
-const USER_DAILY = 30;
+/** Free questions each account gets, in total. After that they buy a pack. */
+const FREE = Math.max(0, Number(Deno.env.get('HELPER_FREE') ?? 6));
+/** Most questions one signed-in person can ask in 24 hours, even with bought questions. */
+const USER_DAILY = 60;
 /** Most questions one visitor who is not signed in (for example a coach) can ask in 24 hours. */
-const GUEST_DAILY = 10;
+const GUEST_DAILY = 3;
 /** Most questions anyone can ask in one minute, to stop rapid-fire tapping. */
 const PER_MINUTE = 5;
-/** Most questions the whole app can ask in 24 hours. This caps the daily bill. */
+/** Most free questions the whole app can give in 24 hours. This caps what free questions cost each day. */
 const APP_DAILY = Number(Deno.env.get('HELPER_DAILY_CAP') ?? 200);
 
 /** Limits on what the app sends, so one request can't be huge. */
@@ -51,6 +57,8 @@ async function sha256(s: string) {
 const GUIDE = `You are Dash, the React App helper: a friendly 8-bit bunny in a blue headband and a red race bib who lives in the corner of React App. You help people who are stuck using the app.
 
 The help button (bottom right) always opens this chat. Dash hops back and forth along the bottom of the athlete's screens, and every few minutes, when someone has not tapped for a while, he stops to ask if they need a hand. To stop that, they choose "Only the help button" under "Dash, the helper bunny" at the bottom of the Profile tab.
+
+Each account gets a few free questions to Dash. After that, a pack of more questions can be bought on the React App website from the help chat with a "Get ... questions" button (a parent or guardian should pay; payment is by card through Stripe). Questions from a pack never expire. People who are not signed in get a few questions a day. If someone has a problem with a payment, tell them to contact the person who runs React App; you can't see or change payments.
 
 # Who uses React App
 React App helps student-athletes (track and field, ages about 13 to 19) get recruited by U.S. boarding schools and colleges. Athletes, or a parent on their behalf, build one profile, see which schools fit, get advice, and email coaches a link to their profile. Coaches open that link to see the athlete's "coach page". School counselors get a one-time link to confirm grades. The app works on iPhone, Android and the web, in English, Spanish and French, in light and dark mode.
@@ -150,12 +158,14 @@ Deno.serve(async (req) => {
 
   // Who is asking: a signed-in person by their account, anyone else by a hash of their address.
   let who = '';
+  let userId = '';
   let daily = GUEST_DAILY;
   const authHeader = req.headers.get('Authorization') ?? '';
   if (authHeader.startsWith('Bearer ')) {
     const { data } = await admin.auth.getUser(authHeader.slice(7)).catch(() => ({ data: { user: null } }));
     if (data.user) {
-      who = `u:${data.user.id}`;
+      userId = data.user.id;
+      who = `u:${userId}`;
       daily = USER_DAILY;
     }
   }
@@ -174,22 +184,43 @@ Deno.serve(async (req) => {
     if (error) throw error;
     return n ?? 0;
   };
-  let usedToday: number;
+  let appDay: number;
   try {
-    const [mineDay, mineMinute, appDay] = await Promise.all([count(dayAgo, true), count(minuteAgo, true), count(dayAgo, false)]);
-    if (appDay >= APP_DAILY) return json({ error: 'busy' }, 429);
-    if (mineDay >= daily) return json({ error: 'daily_limit' }, 429);
+    const [mineDay, mineMinute, all] = await Promise.all([count(dayAgo, true), count(minuteAgo, true), count(dayAgo, false)]);
     if (mineMinute >= PER_MINUTE) return json({ error: 'slow_down' }, 429);
-    usedToday = mineDay;
+    if (mineDay >= daily) return json({ error: 'daily_limit' }, 429);
+    appDay = all;
   } catch (err) {
     console.error('helper_log could not be read. Has supabase/migrations/0004_app_helper.sql been run?', err);
     return json({ error: 'server' }, 500);
   }
 
-  // Reserve this question before calling Claude, so parallel requests can't slip past the limit.
+  // Signed-in people use a free question first, then a bought one. Taken before calling Claude,
+  // so two questions sent at once can't both use the last one, and given back if Claude fails.
+  let kind: 'free' | 'paid' | 'guest' = 'guest';
+  if (userId) {
+    const { data: took, error: takeError } = await admin.rpc('helper_take_question', { p_user: userId, p_free: FREE });
+    if (takeError) {
+      console.error('helper_take_question failed. Has supabase/migrations/0005_helper_credits.sql been run?', takeError);
+      return json({ error: 'server' }, 500);
+    }
+    if (!took) return json({ error: 'need_pack' }, 402);
+    kind = took;
+  }
+  const giveBack = async () => {
+    if (kind !== 'guest') await admin.rpc('helper_give_back', { p_user: userId, p_kind: kind });
+  };
+  // The daily cap only limits free questions (and visitors'), so people who paid are never turned away.
+  if (kind !== 'paid' && appDay >= APP_DAILY) {
+    await giveBack();
+    return json({ error: 'busy' }, 429);
+  }
+
+  // Reserve this question in the log too, for the per-minute and per-day limits.
   const { data: logRow, error: logError } = await admin.from('helper_log').insert({ who }).select('id').single();
   if (logError) {
     console.error('helper_log could not be written. Has supabase/migrations/0004_app_helper.sql been run?', logError);
+    await giveBack();
     return json({ error: 'server' }, 500);
   }
 
@@ -218,11 +249,24 @@ Deno.serve(async (req) => {
     let reply = '';
     for (const block of response.content) if (block.type === 'text') reply += block.text;
     reply = reply.trim();
-    if (response.stop_reason === 'refusal' || !reply) return json({ error: 'no_answer' }, 422);
-    return json({ reply, left: Math.max(0, daily - usedToday - 1) });
+    if (response.stop_reason === 'refusal' || !reply) {
+      await giveBack();
+      return json({ error: 'no_answer' }, 422);
+    }
+    let freeLeft: number | null = null;
+    let paidLeft: number | null = null;
+    if (userId) {
+      const { data: c } = await admin.from('helper_credits').select('free_used, paid_left').eq('user_id', userId).maybeSingle();
+      if (c) {
+        freeLeft = Math.max(0, FREE - c.free_used);
+        paidLeft = c.paid_left;
+      }
+    }
+    return json({ reply, freeLeft, paidLeft });
   } catch (err) {
     // A failed call is not counted against the person.
     await admin.from('helper_log').delete().eq('id', logRow.id);
+    await giveBack();
     if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.InternalServerError) return json({ error: 'busy' }, 503);
     if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return json({ error: 'not_configured' }, 503);
     if (err instanceof Anthropic.APIError) {
